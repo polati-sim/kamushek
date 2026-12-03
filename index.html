@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Банки</title>
+<style>
+  :root{
+    --ink:#3a2f25; --muted:#8c7b69; --card:#fffaf2; --line:#e7d9c4;
+    --wood1:#c08a55; --wood2:#9a6738; --wood3:#7a4f2a; --pot:#c8714a;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+  html,body{margin:0;min-height:100%;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Rounded","SF Pro Text","Segoe UI",Roboto,sans-serif}
+  body{
+    background:
+      radial-gradient(120% 60% at 15% 0%, rgba(255,226,170,.65), transparent 60%),
+      repeating-linear-gradient(90deg, rgba(160,120,80,.045) 0 2px, transparent 2px 26px),
+      #f1e4d1;
+    background-attachment:fixed;
+    padding-bottom:calc(40px + env(safe-area-inset-bottom));
+    overscroll-behavior:none;
+  }
+  button{font:inherit;color:inherit;border:none;background:none;cursor:pointer}
+
+  /* ---------- мешочек с камушками ---------- */
+  .top{position:sticky;top:0;z-index:20;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+  .pouch{position:relative;background:
+      repeating-linear-gradient(45deg, rgba(120,90,60,.06) 0 2px, transparent 2px 5px),
+      repeating-linear-gradient(-45deg, rgba(120,90,60,.06) 0 2px, transparent 2px 5px),
+      #efe3cf;
+    border-radius:22px;padding:10px 12px 8px;box-shadow:0 6px 18px rgba(90,60,30,.18), inset 0 0 0 1.5px rgba(150,115,80,.25)}
+  .pouch::before{content:"";position:absolute;inset:5px;border-radius:18px;border:1.5px dashed rgba(150,115,80,.35);pointer-events:none}
+  .pouch p{margin:0 0 4px;text-align:center;font-size:13px;color:var(--muted)}
+  .tray{display:flex;justify-content:space-around;align-items:flex-end;height:78px}
+  .pick{display:flex;flex-direction:column;align-items:center;gap:5px;touch-action:none;padding:4px 10px;cursor:grab}
+  .pick span{font-size:12px;color:var(--muted)}
+  .pebble{border-radius:48% 52% 46% 54%/55% 50% 50% 45%;
+    background:radial-gradient(circle at 35% 30%, #f1ebe2, #c9bfb1 55%, #9e9384);
+    box-shadow:inset -3px -4px 6px rgba(0,0,0,.18), 0 3px 5px rgba(80,60,40,.25);
+    transition:transform .15s}
+  .pick:active .pebble{transform:scale(.92)}
+
+  /* ---------- гирлянда ---------- */
+  .lights{position:relative;height:40px;margin:2px 0 -10px;pointer-events:none}
+  .lights svg{width:100%;height:100%;overflow:visible}
+  .bulb{animation:twinkle 3s ease-in-out infinite}
+  @keyframes twinkle{0%,100%{opacity:1}50%{opacity:.45}}
+
+  /* ---------- полки ---------- */
+  .wall{position:relative;padding:0 10px}
+  .row{position:relative;margin-top:26px}
+  .items{position:relative;z-index:2;display:flex;align-items:flex-end;gap:10px;padding:0 6px}
+  .row.flip .items{flex-direction:row-reverse}
+  .board{position:relative;z-index:3;height:16px;margin:0 -2px;border-radius:4px;
+    background:
+      repeating-linear-gradient(90deg, rgba(255,255,255,.06) 0 3px, transparent 3px 17px, rgba(0,0,0,.05) 17px 19px, transparent 19px 41px),
+      linear-gradient(var(--wood1), var(--wood2) 70%, var(--wood3));
+    box-shadow:0 10px 14px -6px rgba(70,40,15,.5), inset 0 2px 0 rgba(255,255,255,.25)}
+  .board::before,.board::after{content:"";position:absolute;top:16px;width:10px;height:18px;
+    background:linear-gradient(90deg,#6b4423,#8a5a31);clip-path:polygon(0 0,100% 0,100% 100%);}
+  .board::before{left:22px}.board::after{right:22px;transform:scaleX(-1)}
+
+  .slot{flex:1 1 0;max-width:150px;min-width:0}
+  .jarwrap{position:relative;cursor:pointer;transition:transform .2s}
+  .jarwrap.over{transform:translateY(-4px) scale(1.03)}
+  .lid{height:14px;margin:0 15%;border-radius:6px 6px 2px 2px;
+    background:repeating-linear-gradient(90deg,#c9a36f 0 4px,#b48c58 4px 8px);
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.35)}
+  .twine{height:5px;margin:0 12%;background:repeating-linear-gradient(60deg,#b79466 0 3px,#d9bf93 3px 6px);border-radius:2px}
+  .jar{position:relative;aspect-ratio:3/4;border:2px solid rgba(150,170,175,.55);border-top-width:0;
+    border-radius:14px 14px 26px 26px;overflow:hidden;
+    background:linear-gradient(90deg,rgba(255,255,255,.55),rgba(255,255,255,.12) 30%,rgba(255,255,255,.05) 70%,rgba(255,255,255,.35));
+    transition:box-shadow .2s}
+  /* формы банок */
+  .sh-round .jar{aspect-ratio:1/1.02;border-radius:38% 38% 50% 50%/30% 30% 62% 62%}
+  .sh-round .lid{margin:0 26%}.sh-round .twine{margin:0 23%}
+  .sh-tall{width:78%;margin:0 auto}
+  .sh-tall .jar{aspect-ratio:3/5.2;border-radius:10px 10px 20px 20px}
+  .sh-wide .jar{aspect-ratio:5/4;border-radius:12px 12px 34px 34px}
+  .sh-wide .lid{margin:0 8%}.sh-wide .twine{margin:0 6%}
+  .sh-barrel .jar{aspect-ratio:4/4.6;border-radius:32% 32% 34% 34%/22% 22% 30% 30%}
+  .sh-barrel .lid{margin:0 20%}.sh-barrel .twine{margin:0 17%}
+  .sh-bottle .jar{aspect-ratio:3/4.3;border-radius:46% 46% 22px 22px/30% 30% 22px 22px}
+  .sh-bottle .lid{margin:0 34%;height:16px;border-radius:4px}.sh-bottle .twine{margin:0 32%}
+  .shapes{display:flex;gap:6px}
+  .shapes button{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 2px 8px;
+    border-radius:12px;border:1.5px solid var(--line);background:#fff;font-size:11px;color:var(--muted)}
+  .shapes button.on{border-color:var(--ink);color:var(--ink);box-shadow:0 0 0 1px var(--ink) inset}
+  .shapes i{display:block;border:2px solid #9fb3b9;border-top-width:4px;border-top-color:#c9a36f;background:rgba(200,220,225,.25)}
+  .jarwrap.over .jar{box-shadow:0 0 0 3px rgba(255,214,140,.9), 0 0 24px rgba(255,200,110,.8)}
+  .jar::after{content:"";position:absolute;top:7%;left:10%;width:8%;height:62%;border-radius:20px;
+    background:rgba(255,255,255,.5);pointer-events:none;z-index:2}
+  .tag{position:absolute;left:14%;right:14%;top:22%;z-index:3;transform:rotate(-3deg);
+    background:#ead7b3;border-radius:3px;padding:5px 4px 4px;text-align:center;
+    box-shadow:0 2px 3px rgba(80,50,20,.2);pointer-events:none}
+  .tag b{display:block;font-size:12px;font-weight:600;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tag span{font-size:10px;color:#86704f}
+  .stone{position:absolute;z-index:1;box-shadow:inset -2px -3px 4px rgba(0,0,0,.28),inset 2px 2px 3px rgba(255,255,255,.35)}
+  .stone.drop{animation:drop .6s cubic-bezier(.45,0,.6,1.4)}
+  @keyframes drop{from{transform:translateY(-300px)}to{transform:translateY(0)}}
+
+  .add{display:block;width:100%;aspect-ratio:3/4.6;border:2px dashed rgba(140,110,80,.4);
+    border-radius:16px 16px 26px 26px;color:var(--muted);font-size:13px;line-height:1.3}
+  .add i{display:block;font-style:normal;font-size:30px}
+
+  /* ---------- растения ---------- */
+  .plant{flex:0 0 66px;position:relative;align-self:flex-end}
+  .plant svg{display:block;width:100%;overflow:visible}
+  .plant.trail{z-index:4}
+  .sway{animation:sway 5s ease-in-out infinite}
+  .sway.b{animation-duration:6.5s;animation-delay:-2s}
+  .sway.c{animation-duration:4.2s;animation-delay:-1s}
+  .vine{animation:vine 7s ease-in-out infinite}
+  .vine.b{animation-duration:8.5s;animation-delay:-3s}
+  @keyframes sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3.5deg)}}
+  @keyframes vine{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+  .hanging{position:absolute;left:50%;margin-left:-45px;top:-30px;width:90px;z-index:6;pointer-events:none;transform-origin:50% 0}
+  .hanging{animation:vine 9s ease-in-out infinite}
+  .floor{display:flex;justify-content:space-between;align-items:flex-end;padding:20px 8px 0}
+  @media (prefers-reduced-motion: reduce){ .sway,.vine,.hanging,.bulb{animation:none} }
+
+  /* ---------- перетаскиваемый камушек ---------- */
+  .ghost{position:fixed;z-index:50;pointer-events:none;left:0;top:0;
+    border-radius:48% 52% 46% 54%/55% 50% 50% 45%;
+    box-shadow:inset -3px -4px 6px rgba(0,0,0,.22), 0 12px 18px rgba(60,40,20,.35);
+    transition:background .25s, opacity .25s}
+
+  /* ---------- тост ---------- */
+  .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);
+    background:#3a2f25;color:#fff;padding:10px 14px;border-radius:14px;font-size:14px;display:flex;gap:14px;
+    align-items:center;opacity:0;pointer-events:none;transition:.25s;z-index:90;max-width:92vw}
+  .toast.show{opacity:1;transform:translateX(-50%);pointer-events:auto}
+  .toast span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .toast button{color:#f3c56b;font-weight:600;flex:none}
+
+  /* ---------- шторка ---------- */
+  .back{position:fixed;inset:0;background:rgba(40,25,10,.35);z-index:70;display:none}
+  .back.show{display:block}
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:71;background:var(--card);border-radius:24px 24px 0 0;
+    padding:10px 18px calc(20px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto;
+    transform:translateY(100%);transition:transform .28s;-webkit-user-select:text;user-select:text}
+  .sheet.show{transform:none}
+  .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+  .sheet h2{font-size:20px;margin:4px 0 14px}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+  input[type=text]{width:100%;font:inherit;font-size:16px;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:#fff;-webkit-user-select:text;user-select:text}
+  .seg{display:flex;gap:6px}
+  .seg{flex-wrap:wrap}
+  .seg button{flex:1 1 40%;padding:10px 4px;border-radius:12px;border:1.5px solid var(--line);font-size:14px;background:#fff}
+  .seg button.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink) inset}
+  .dot{display:inline-block;width:16px;height:16px;border-radius:50%;flex:none;vertical-align:-3px;
+    box-shadow:inset 0 -2px 3px rgba(0,0,0,.25),0 0 0 1px rgba(0,0,0,.12)}
+  .palette{display:flex;flex-wrap:wrap;gap:10px}
+  .palette button{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 -3px 5px rgba(0,0,0,.25),0 0 0 1px rgba(0,0,0,.12)}
+  .palette button.on{outline:3px solid var(--ink);outline-offset:2px}
+  .typerow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .typerow .grow{flex:1}
+  .typerow .x{color:var(--muted);font-size:20px;padding:0 6px}
+  .choose{display:flex;align-items:center;gap:12px;width:100%;padding:14px;margin-bottom:8px;border-radius:14px;
+    background:#fff;border:1.5px solid var(--line);font-size:16px;text-align:left}
+  .choose .dot{width:22px;height:22px}
+  .stat{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+  .stat span:last-child{color:var(--muted)}
+  .btn{display:block;width:100%;padding:14px;border-radius:14px;font-size:16px;font-weight:600;margin-top:10px;
+    background:var(--ink);color:#fff}
+  .btn.ghostbtn{background:#f1e6d4;color:var(--ink)}
+  .btn.danger{background:#fbe9e6;color:#b4382a}
+  .btn.armed{background:#b4382a;color:#fff}
+  .row2{display:flex;gap:8px}.row2 .btn{flex:1}
+  .hint{font-size:13px;color:var(--muted);margin:6px 0 0}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="pouch">
+    <p>Возьми камушек и перенеси в банку</p>
+    <div class="tray" id="tray"></div>
+  </div>
+</div>
+
+<div class="lights" id="lights"></div>
+<div class="wall" id="wall"></div>
+
+<div class="toast" id="toast"><span id="toastText"></span><button id="undo">Отменить</button></div>
+<div class="back" id="back"></div>
+<div class="sheet" id="sheet"></div>
+
+<script>
+/* ================== данные ================== */
+const KEY = 'jars-v1';
+const SIZES = [
+  {s:1, name:'Чуть-чуть', r:6},
+  {s:2, name:'Средне',    r:9},
+  {s:3, name:'Сильно',    r:13}
+];
+const WHITE = '#f3f0e8', DARK = '#3b3a40';
+const PALETTE = ['#e9c46a','#f4a261','#e76f51','#e5989b','#b5838d','#9d8bd6','#5e9fd6','#4fb3a9','#7fb069','#c9b79c'];
+const uid = () => Math.random().toString(36).slice(2,9);
+const SHAPES = [   // форма банки: название + мини-иконка для выбора
+  {id:'classic', name:'Обычная', css:'width:22px;height:30px;border-radius:4px 4px 8px 8px'},
+  {id:'round',   name:'Круглая', css:'width:28px;height:28px;border-radius:40% 40% 50% 50%'},
+  {id:'tall',    name:'Высокая', css:'width:16px;height:34px;border-radius:3px 3px 6px 6px'},
+  {id:'wide',    name:'Низкая',  css:'width:32px;height:24px;border-radius:4px 4px 10px 10px'},
+  {id:'barrel',  name:'Бочонок', css:'width:26px;height:30px;border-radius:35% 35% 38% 38%'},
+  {id:'bottle',  name:'Бутыль',  css:'width:22px;height:32px;border-radius:46% 46% 6px 6px/30% 30% 6px 6px'}
+];
+
+function defaultState(){
+  return { updated: Date.now(), jars: [
+    {id:uid(), name:'Хвалю себя', kind:'white', shape:'round', types:[{id:uid(), name:'Похвала', color:WHITE}], stones:[]},
+    {id:uid(), name:'Ругаю себя', kind:'dark',  shape:'classic', types:[{id:uid(), name:'Ругань',  color:DARK}],  stones:[]}
+  ]};
+}
+
+let state;
+try { state = JSON.parse(localStorage.getItem(KEY)) || defaultState(); } catch(e){ state = defaultState(); }
+let lastDrop = null;
+
+const hasGAS = typeof google !== 'undefined' && google.script && google.script.run;
+let saveTimer;
+function save(){
+  state.updated = Date.now();
+  const json = JSON.stringify(state);
+  try { localStorage.setItem(KEY, json); } catch(e){}
+  if (hasGAS){ clearTimeout(saveTimer); saveTimer = setTimeout(()=>google.script.run.saveData(json), 700); }
+}
+if (hasGAS){
+  google.script.run.withSuccessHandler(json=>{
+    if(!json) return;
+    try{ const remote = JSON.parse(json);
+      if(!state.updated || remote.updated >= state.updated){ state = remote; render(); } }catch(e){}
+  }).loadData();
+}
+
+/* ================== помощники ================== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function stoneBg(c){ return `radial-gradient(circle at 35% 30%, ${shade(c,30)}, ${c} 55%, ${shade(c,-25)})`; }
+function shade(hex, p){
+  const n = parseInt(hex.slice(1),16); let r=n>>16, g=(n>>8)&255, b=n&255;
+  const f = v => Math.max(0, Math.min(255, Math.round(v + (p>0 ? (255-v) : v) * p/100)));
+  return '#' + [f(r),f(g),f(b)].map(v=>v.toString(16).padStart(2,'0')).join('');
+}
+const isToday = ts => new Date(ts).toDateString() === new Date().toDateString();
+function plural(n, a, b, c){ const m=n%10, h=n%100; return (m==1&&h!=11)?a:(m>=2&&m<=4&&(h<10||h>=20))?b:c; }
+const jarById = id => state.jars.find(j=>j.id===id);
+
+/* ================== растения (SVG) ================== */
+const LEAF = 'M0 0 C 7 -7, 7 -20, 0 -30 C -7 -20, -7 -7, 0 0 Z';
+function leafy(){   // листовое растение в терракотовом горшке
+  const leaves = [[-62,.8,'#6f9a5b'],[-38,1,'#5d8a4c'],[-15,1.15,'#78a565'],[8,1.2,'#5d8a4c'],[30,1.05,'#6f9a5b'],[55,.85,'#86b072'],[-2,.75,'#8dba78']];
+  return `<svg viewBox="0 0 66 100">
+    ${leaves.map((l,i)=>`<g transform="translate(33 64) rotate(${l[0]}) scale(${l[1]})"><g class="sway ${'abc'[i%3]}">
+      <path d="M0 0 L0 -22" stroke="#4d7340" stroke-width="1.5"/><path d="${LEAF}" transform="translate(0 -8)" fill="${l[2]}"/>
+      <path d="M0 -10 L0 -34" stroke="rgba(255,255,255,.35)" stroke-width="1"/></g></g>`).join('')}
+    <path d="M14 64 H52 L48 98 H18 Z" fill="var(--pot)"/><rect x="11" y="60" width="44" height="9" rx="2" fill="#d98760"/>
+    <path d="M18 72 H48" stroke="rgba(255,255,255,.25)" stroke-width="2"/></svg>`;
+}
+function succulent(){  // круглый суккулент
+  const ring = (n, len, w, col, off) => Array.from({length:n},(_,i)=>{
+    const a = -90 + (i - (n-1)/2) * (160/(n-1)) + off;
+    return `<g transform="translate(33 70) rotate(${a+90})"><g class="sway ${'abc'[i%3]}" style="animation-duration:${6+i%3}s">
+      <ellipse cx="0" cy="${-len/2}" rx="${w}" ry="${len/2}" fill="${col}"/></g></g>`;}).join('');
+  return `<svg viewBox="0 0 66 100">
+    ${ring(7,30,6,'#8fb3a0',0)}${ring(6,22,6,'#a3c4b0',8)}${ring(3,14,5,'#bcd6c3',0)}
+    <path d="M16 72 H50 L47 98 H19 Z" fill="#e8dccb"/><path d="M16 72 H50 L49.5 77 H16.5 Z" fill="#d3c4ad"/>
+    <circle cx="26" cy="86" r="2" fill="#c9a98a"/><circle cx="36" cy="88" r="2" fill="#c9a98a"/><circle cx="31" cy="82" r="2" fill="#c9a98a"/></svg>`;
+}
+function trailing(){   // свисающий плющ — ветки свешиваются через край полки
+  const vine = (x, len, cls, dir) => {
+    let leaves = '';
+    for (let y=8; y<len; y+=11){
+      const s = y/11 % 2 ? 1 : -1;
+      leaves += `<path d="M0 0 C 4 -4, 9 -2, 9 3 C 6 7, 1 5, 0 0Z" transform="translate(${x + dir*Math.sin(y/14)*4} ${62+y}) rotate(${s*50+40}) scale(${0.9 + (y%3)*0.1})" fill="${y%22?'#6b9a55':'#85b56c'}"/>`;
+    }
+    return `<g transform="translate(0 0)"><g class="vine ${cls}" style="transform-origin:${x}px 62px">
+      <path d="M${x} 62 C ${x+dir*6} ${62+len*.3}, ${x-dir*5} ${62+len*.6}, ${x+dir*3} ${62+len}" stroke="#5b7f45" stroke-width="1.4" fill="none"/>${leaves}</g></g>`;
+  };
+  return `<svg viewBox="0 0 66 100">
+    ${vine(20,95,'', -1)}${vine(44,70,'b',1)}${vine(32,115,'',1)}
+    <g class="sway c" style="transform-origin:33px 62px">
+      <path d="M0 0 C 4 -4, 9 -2, 9 3 C 6 7, 1 5, 0 0Z" transform="translate(24 60) rotate(-130) scale(1.3)" fill="#6b9a55"/>
+      <path d="M0 0 C 4 -4, 9 -2, 9 3 C 6 7, 1 5, 0 0Z" transform="translate(40 60) rotate(-60) scale(1.3)" fill="#85b56c"/>
+      <path d="M0 0 C 4 -4, 9 -2, 9 3 C 6 7, 1 5, 0 0Z" transform="translate(33 58) rotate(-95) scale(1.4)" fill="#5d8a4c"/></g>
+    <path d="M13 62 H53 L50 98 H16 Z" fill="#9db4c6"/><rect x="11" y="59" width="44" height="7" rx="2" fill="#b3c8d6"/></svg>`;
+}
+function hanging(){    // кашпо-макраме, свисает сверху
+  return `<svg viewBox="0 0 80 190">
+    <path d="M40 0 L18 86 M40 0 L62 86 M40 0 L40 86" stroke="#d9c4a0" stroke-width="1.6"/>
+    <path d="M24 60 L56 60" stroke="#d9c4a0" stroke-width="1.2" stroke-dasharray="2 2"/>
+    <path d="M14 86 H66 L60 116 Q40 124 20 116 Z" fill="#e7d6bb"/>
+    <path d="M14 86 H66" stroke="#c9b089" stroke-width="3"/>
+    ${[[24,60],[40,75],[56,52],[32,40]].map(([x,len],i)=>{
+      let lv=''; for(let y=6;y<len;y+=10) lv+=`<ellipse cx="${x+Math.sin(y/9+i)*3}" cy="${116+y}" rx="4.5" ry="3" transform="rotate(${(y%20?35:-35)} ${x} ${116+y})" fill="${(y+i)%3?'#6b9a55':'#86b56c'}"/>`;
+      return `<path d="M${x} 112 Q ${x+5} ${112+len/2} ${x} ${112+len}" stroke="#5b7f45" stroke-width="1.2" fill="none"/>${lv}`;}).join('')}
+    ${[[22,84,-50],[32,80,-80],[48,80,-100],[58,84,-130],[40,78,-90]].map(([x,y,a])=>
+      `<path d="${LEAF}" transform="translate(${x} ${y}) rotate(${a+90}) scale(.55)" fill="#6f9a5b"/>`).join('')}
+  </svg>`;
+}
+const PLANTS = [leafy, trailing, succulent];
+
+function lightsSVG(){
+  const n = 9, w = 360;
+  let bulbs = '';
+  for (let i=0;i<n;i++){
+    const x = 15 + i*(w-30)/(n-1), y = 12 + Math.sin(i/(n-1)*Math.PI*2)*6 + 6;
+    const c = ['#ffd27a','#ffb36b','#fff1c2'][i%3];
+    bulbs += `<circle class="bulb" style="animation-delay:${-i*0.7}s" cx="${x}" cy="${y+6}" r="9" fill="${c}" opacity=".35"/>
+      <circle class="bulb" style="animation-delay:${-i*0.7}s" cx="${x}" cy="${y+6}" r="3.6" fill="${c}"/>
+      <rect x="${x-1.5}" y="${y-1}" width="3" height="4" fill="#6a5a48"/>`;
+  }
+  return `<svg viewBox="0 0 ${w} 40" preserveAspectRatio="none">
+    <path d="M0 6 ${Array.from({length:n},(_,i)=>{const x=15+i*(w-30)/(n-1);return `L ${x} ${12+Math.sin(i/(n-1)*Math.PI*2)*6+5}`}).join(' ')} L ${w} 6" stroke="#6a5a48" stroke-width="1.2" fill="none"/>
+    ${bulbs}</svg>`;
+}
+
+/* ================== рисуем ================== */
+function render(){
+  $('tray').innerHTML = SIZES.map(z => {
+    const d = Math.round(z.r * 3.6);
+    return `<div class="pick" data-size="${z.s}">
+      <i class="pebble" style="width:${d}px;height:${Math.round(d*.85)}px"></i><span>${z.name}</span></div>`;
+  }).join('');
+
+  $('lights').innerHTML = lightsSVG();
+
+  const items = state.jars.map(j => ({jar:j})).concat([{add:true}]);
+  const rows = [];
+  for (let i=0;i<items.length;i+=2) rows.push(items.slice(i,i+2));
+
+  $('wall').innerHTML = rows.map((row,ri) => `
+    <div class="row ${ri%2?'flip':''}">
+      <div class="items">
+        ${row.map(it => it.add
+          ? `<div class="slot"><button class="add" id="addJar"><i>+</i>новая<br>банка</button></div>`
+          : jarHTML(it.jar)).join('')}
+        ${row.length===1 ? `<div class="slot" style="position:relative;align-self:stretch"><div class="hanging">${hanging()}</div></div>` : ''}
+        <div class="plant ${PLANTS[ri%3]===trailing?'trail':''}">${PLANTS[ri%3]()}</div>
+      </div>
+      <div class="board"></div>
+    </div>`).join('');
+
+  state.jars.forEach(drawStones);
+}
+
+function jarHTML(j){
+  const today = j.stones.filter(s=>isToday(s.ts)).length;
+  return `<div class="slot"><div class="jarwrap sh-${j.shape||'classic'}" data-jar="${j.id}">
+    <div class="lid"></div><div class="twine"></div>
+    <div class="jar" id="jar-${j.id}"></div>
+    <div class="tag"><b>${esc(j.name)}</b><span>${j.stones.length}${today?` · сегодня ${today}`:''}</span></div>
+  </div></div>`;
+}
+
+/* камушки укладываются горкой: каждый падает в случайное место и ложится на то, что ниже */
+function drawStones(j){
+  const el = $('jar-'+j.id); if(!el) return;
+  const W = el.clientWidth, H = el.clientHeight;
+  let k = W/120, placed;
+  for (let attempt=0; attempt<12; attempt++){
+    const hm = new Float32Array(Math.ceil(W)+1);
+    // дно банки скруглено — камушки ложатся по изгибу
+    const R = W * ({classic:.2, round:.5, tall:.18, wide:.26, barrel:.34, bottle:.17}[j.shape||'classic'] || .2);
+    for (let x=0; x<=W; x++){ const e = Math.min(x, W-x); if (e < R) hm[x] = R - Math.sqrt(R*R - (R-e)*(R-e)); }
+    placed = []; let top = 0;
+    for (const st of j.stones){
+      const r = SIZES[st.s-1].r * k;
+      const land = cx => { let cy = r;
+        for (let x=Math.max(0,Math.floor(cx-r)); x<=Math.min(W,Math.ceil(cx+r)); x++){ const dx=x-cx; cy = Math.max(cy, hm[x] + Math.sqrt(Math.max(0,r*r-dx*dx))*0.92); }
+        return cy; };
+      // камушек «скатывается» в ближайшую ямку, а не встаёт столбиком
+      const want = r + st.x * Math.max(0, W - 2*r);
+      let cx = want, cy = land(want), best = cy;
+      for (let dx=-W*.35; dx<=W*.35; dx+=2){
+        const c = want + dx; if (c < r || c > W - r) continue;
+        const y = land(c), cost = y + Math.abs(dx)*0.12;
+        if (cost < best){ best = cost; cx = c; cy = y; }
+      }
+      const x0 = Math.max(0,Math.floor(cx-r)), x1 = Math.min(W,Math.ceil(cx+r));
+      for (let x=x0; x<=x1; x++){ const dx=x-cx; hm[x] = Math.max(hm[x], cy + Math.sqrt(Math.max(0,r*r-dx*dx))*0.92); }
+      placed.push({st, r, cx, cy}); top = Math.max(top, cy + r);
+    }
+    if (top <= H*0.93) break;
+    k *= 0.88;   // банка заполнилась — камушки мельчают, чтобы поместились все
+  }
+  el.innerHTML = placed.map(p => {
+    const t = {color: p.st.c || (j.types.find(t=>t.id===p.st.t) || {color:'#999'}).color};
+    const q = p.st.q || .5;
+    return `<i class="stone ${p.st.id===lastDrop?'drop':''}" style="
+      left:${p.cx-p.r}px;bottom:${p.cy-p.r}px;width:${p.r*2}px;height:${p.r*2*(0.82+q*0.12)}px;
+      border-radius:${45+q*12}% ${55-q*10}% ${48+q*8}% ${52-q*6}%;transform:rotate(${q*180}deg);background:${stoneBg(t.color)}"></i>`;
+  }).join('');
+}
+
+/* ================== перетаскивание ================== */
+const NEUTRAL = 'radial-gradient(circle at 35% 30%, #f1ebe2, #c9bfb1 55%, #9e9384)';
+let drag = null;
+
+document.addEventListener('pointerdown', e => {
+  const p = e.target.closest('.pick'); if (!p) return;
+  e.preventDefault();
+  const size = +p.dataset.size, d = Math.round(SIZES[size-1].r * 4.2);
+  const g = document.createElement('i');
+  g.className = 'ghost';
+  g.style.width = d+'px'; g.style.height = Math.round(d*.85)+'px'; g.style.background = NEUTRAL;
+  document.body.appendChild(g);
+  drag = {size, g, d, x0:e.clientX, y0:e.clientY, moved:false, jar:null};
+  moveGhost(e.clientX, e.clientY);
+});
+
+document.addEventListener('pointermove', e => {
+  if (!drag) return;
+  e.preventDefault();
+  if (Math.hypot(e.clientX-drag.x0, e.clientY-drag.y0) > 6) drag.moved = true;
+  moveGhost(e.clientX, e.clientY);
+}, {passive:false});
+
+function moveGhost(x, y){
+  const gy = y - drag.d*0.9;            // камушек чуть выше пальца, чтобы его было видно
+  drag.g.style.transform = `translate(${x - drag.d/2}px, ${gy - drag.d/2}px) scale(1.1)`;
+  const under = document.elementFromPoint(x, gy);
+  const jw = under && under.closest('[data-jar]');
+  const id = jw ? jw.dataset.jar : null;
+  if (id !== drag.jar){
+    document.querySelectorAll('.jarwrap.over').forEach(el=>el.classList.remove('over'));
+    drag.jar = id;
+    if (id){
+      jw.classList.add('over');
+      const j = jarById(id);
+      // камушек окрашивается в цвет банки; в разноцветной — в случайный цвет
+      drag.color = j.kind==='mixed' ? PALETTE[Math.floor(Math.random()*PALETTE.length)] : j.types[0].color;
+      drag.g.style.background = stoneBg(drag.color);
+      if (navigator.vibrate) navigator.vibrate(8);
+    } else drag.g.style.background = NEUTRAL;
+  }
+}
+
+function endDrag(){
+  if (!drag) return;
+  const {g, jar, size, moved, color} = drag; drag = null;
+  document.querySelectorAll('.jarwrap.over').forEach(el=>el.classList.remove('over'));
+  g.style.opacity = 0; setTimeout(()=>g.remove(), 250);
+  if (jar){
+    const j = jarById(jar);
+    if (j.kind === 'mixed') addStone(j, j.types[0], size, color);
+    else if (j.types.length === 1) addStone(j, j.types[0], size);
+    else chooseType(j, size);
+  } else if (!moved) toast('Потяни камушек пальцем в банку');
+}
+document.addEventListener('pointerup', endDrag);
+document.addEventListener('pointercancel', endDrag);
+
+function addStone(j, t, size, color){
+  const st = {id:uid(), t:t.id, s:size, x:Math.random(), q:Math.random(), ts:Date.now()};
+  if (color) st.c = color;
+  j.stones.push(st); lastDrop = st.id;
+  save(); render();
+  if (navigator.vibrate) navigator.vibrate(15);
+  toast(`${SIZES[size-1].name} · ${t.name} → «${j.name}»`, () => {
+    j.stones = j.stones.filter(s => s.id !== st.id); lastDrop=null; save(); render();
+  });
+}
+
+function chooseType(j, size){
+  openSheet(`<h2>Какой камушек кладём?</h2>
+    ${j.types.map(t=>`<button class="choose" data-t="${t.id}"><i class="dot" style="background:${stoneBg(t.color)}"></i>${esc(t.name)}</button>`).join('')}`);
+  document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
+    closeSheet(); addStone(j, j.types.find(t=>t.id===b.dataset.t), size);
+  });
+}
+
+/* ================== тост ================== */
+let toastTimer, undoFn;
+function toast(text, undo){
+  $('toastText').textContent = text; undoFn = undo;
+  $('undo').style.display = undo ? '' : 'none';
+  $('toast').classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>$('toast').classList.remove('show'), 3500);
+}
+$('undo').onclick = () => { if(undoFn) undoFn(); $('toast').classList.remove('show'); };
+
+document.addEventListener('click', e => {
+  const jar = e.target.closest('[data-jar]'); if (jar){ openJar(jar.dataset.jar); return; }
+  if (e.target.closest('#addJar')) openEditor(null);
+});
+$('back').onclick = closeSheet;
+window.addEventListener('resize', () => state.jars.forEach(drawStones));
+
+/* ================== шторка ================== */
+function openSheet(html){ $('sheet').innerHTML = '<div class="grab"></div>' + html; $('back').classList.add('show'); requestAnimationFrame(()=>$('sheet').classList.add('show')); }
+function closeSheet(){ $('sheet').classList.remove('show'); $('back').classList.remove('show'); }
+
+function twoTap(btn, askText, action){
+  const orig = btn.textContent; let armed = false, t;
+  btn.onclick = () => {
+    if (armed){ clearTimeout(t); action(); return; }
+    armed = true; btn.textContent = askText; btn.classList.add('armed');
+    t = setTimeout(() => { armed = false; btn.textContent = orig; btn.classList.remove('armed'); }, 3000);
+  };
+}
+
+function openJar(id){
+  const j = jarById(id); if(!j) return;
+  const rows = j.types.map(t => {
+    const ss = j.stones.filter(s=>s.t===t.id);
+    const bg = j.kind==='mixed' ? `conic-gradient(${PALETTE.join(',')})` : stoneBg(t.color);
+    return `<div class="stat"><span><i class="dot" style="margin-right:6px;background:${bg}"></i>${esc(t.name)}</span>
+      <span>${ss.length} (${SIZES.map(z => ss.filter(s=>s.s===z.s).length).join(' / ')})</span></div>`;
+  }).join('');
+  const today = j.stones.filter(s=>isToday(s.ts)).length;
+  const week = j.stones.filter(s=>Date.now()-s.ts < 7*864e5).length;
+  openSheet(`
+    <h2>${esc(j.name)}</h2>
+    ${rows}
+    <p class="hint">В скобках: чуть-чуть / средне / сильно</p>
+    <div class="stat"><span>Сегодня</span><span>${today}</span></div>
+    <div class="stat"><span>За 7 дней</span><span>${week}</span></div>
+    <div class="stat"><span>Всего</span><span>${j.stones.length} ${plural(j.stones.length,'камушек','камушка','камушков')}</span></div>
+    <button class="btn ghostbtn" id="eEdit">Настроить банку</button>
+    <div class="row2">
+      <button class="btn ghostbtn" id="eEmpty">Высыпать</button>
+      <button class="btn danger" id="eDel">Удалить</button>
+    </div>`);
+  $('eEdit').onclick = () => openEditor(id);
+  // подтверждение прямо на кнопке: Google блокирует системные окна подтверждения
+  twoTap($('eEmpty'), 'Точно высыпать?', () => {
+    const was = j.stones; j.stones = []; save(); render(); closeSheet();
+    toast(`Высыпала «${j.name}»`, () => { j.stones = was; save(); render(); });
+  });
+  twoTap($('eDel'), 'Точно удалить?', () => {
+    const idx = state.jars.indexOf(j); state.jars.splice(idx,1); save(); render(); closeSheet();
+    toast(`Банка «${j.name}» убрана`, () => { state.jars.splice(idx,0,j); save(); render(); });
+  });
+}
+
+function openEditor(id){
+  const old = id ? jarById(id) : null;
+  const d = old ? JSON.parse(JSON.stringify(old)) : {id:uid(), name:'', kind:'color', shape:'classic', types:[], stones:[]};
+  if (!d.shape) d.shape = 'classic';
+  let newColor = PALETTE[d.types.length % PALETTE.length];
+
+  function draw(){
+    openSheet(`
+      <h2>${old ? 'Настроить банку' : 'Новая банка'}</h2>
+      <div class="field"><label>Название</label>
+        <input type="text" id="fName" value="${esc(d.name)}" placeholder="Например: Заметила хорошее"></div>
+      <div class="field"><label>Форма банки</label>
+        <div class="shapes">${SHAPES.map(s=>`<button data-shape="${s.id}" class="${d.shape===s.id?'on':''}"><i style="${s.css}"></i>${s.name}</button>`).join('')}</div></div>
+      <div class="field"><label>Какие камушки</label>
+        <div class="seg">
+          <button data-kind="white" class="${d.kind==='white'?'on':''}">Белые<br><small>хвалю</small></button>
+          <button data-kind="dark"  class="${d.kind==='dark'?'on':''}">Тёмные<br><small>ругаю</small></button>
+          <button data-kind="mixed" class="${d.kind==='mixed'?'on':''}">Разно&shy;цветные<br><small>просто так</small></button>
+          <button data-kind="color" class="${d.kind==='color'?'on':''}">Цветные<br><small>со смыслом</small></button>
+        </div></div>
+      ${d.kind==='color' ? `
+        <div class="field"><label>Виды камушков в этой банке</label>
+          ${d.types.map((t,i)=>`<div class="typerow"><i class="dot" style="background:${stoneBg(t.color)}"></i>
+            <span class="grow">${esc(t.name)}</span><button class="x" data-rm="${i}">×</button></div>`).join('') || '<p class="hint">Пока пусто — добавьте хотя бы один</p>'}
+          <p class="hint">Если видов несколько, после броска в банку спросим, какой это камушек.</p>
+        </div>
+        <div class="field"><label>Добавить вид</label>
+          <input type="text" id="tName" placeholder="Сделала зарядку / Сказала «спасибо»">
+          <div class="palette" style="margin-top:10px">${PALETTE.map(c=>`<button data-c="${c}" class="${c===newColor?'on':''}" style="background:${stoneBg(c)}"></button>`).join('')}</div>
+          <button class="btn ghostbtn" id="tAdd">+ Добавить вид</button></div>` : ''}
+      <button class="btn" id="fSave">${old ? 'Сохранить' : 'Поставить на полку'}</button>`);
+
+    $('fName').oninput = e => d.name = e.target.value;
+    document.querySelectorAll('[data-shape]').forEach(b => b.onclick = () => { d.shape = b.dataset.shape; draw(); });
+    document.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => {
+      d.kind = b.dataset.kind;
+      if (d.kind==='white') d.types = [{id:(d.types[0]||{}).id||uid(), name:'Похвала', color:WHITE}];
+      if (d.kind==='dark')  d.types = [{id:(d.types[0]||{}).id||uid(), name:'Ругань',  color:DARK}];
+      if (d.kind==='mixed') d.types = [{id:(d.types[0]||{}).id||uid(), name:'Камушек', color:PALETTE[6]}];
+      if (d.kind==='color' && (d.types.some(t=>t.color===WHITE||t.color===DARK) || old && old.kind==='mixed' && d.types.length===1 && d.types[0].name==='Камушек')) d.types = [];
+      draw();
+    });
+    document.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { d.types.splice(+b.dataset.rm,1); draw(); });
+    document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { newColor = b.dataset.c; const v=$('tName').value; draw(); $('tName').value=v; });
+    if ($('tAdd')) $('tAdd').onclick = () => {
+      const n = $('tName').value.trim(); if(!n) return $('tName').focus();
+      d.types.push({id:uid(), name:n, color:newColor});
+      newColor = PALETTE[d.types.length % PALETTE.length]; draw();
+    };
+    $('fSave').onclick = () => {
+      if (!d.name.trim()) d.name = d.kind==='white' ? 'Хвалю себя' : d.kind==='dark' ? 'Ругаю себя' : d.kind==='mixed' ? 'Разноцветная' : 'Банка';
+      // вписанный, но не добавленный вид — добавляем сами; если видов нет совсем — один вид с названием банки
+      const typed = $('tName') ? $('tName').value.trim() : '';
+      if (typed) d.types.push({id:uid(), name:typed, color:newColor});
+      if (!d.types.length) d.types.push({id:uid(), name:d.name.trim(), color:newColor});
+      const ids = new Set(d.types.map(t=>t.id));
+      d.stones = d.stones.filter(s => ids.has(s.t));
+      if (old) Object.assign(old, d); else state.jars.push(d);
+      save(); closeSheet(); render();
+    };
+  }
+  draw();
+}
+
+render();
+</script>
+</body>
+</html>
